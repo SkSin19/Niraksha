@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# niriksha runtime state (officer decisions, field results)
+/.niriksha/

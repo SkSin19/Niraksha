@@ -1,26 +1,292 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Theme tokens. Utilities resolve to var(--color-*), so switching data-theme on <html>
+   re-colours every utility, chart and 3D scene (scenes read the same variables). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@theme {
+  --color-ink: #0f172a;
+  --color-ink-2: #334155;
+  --color-muted: #64748b;
+  --color-subtle: #94a3b8;
+  --color-faint: #cbd5e1;
+  --color-line: #e5e8f0;
+  --color-canvas: #f4f6fb;
+  --color-surface: #ffffff;
+  --color-surface-2: #f8fafc;
+  --color-surface-3: #eef1f7;
+  --color-navy: #1f2a5c;
+  --color-navy-2: #2b3a7a;
+  --color-navy-deep: #141b3d;
+  --color-hero: #1f2a5c;
+  --color-hero-2: #2f3f86;
+  --color-on-accent: #ffffff;
+  --color-ember: #e4572e;
+  --color-ember-2: #f29e4c;
+  --color-ember-soft: #fdeee8;
+  --color-sky: #0ea5e9;
+  --color-sky-ink: #0369a1;
+  --color-sky-soft: #e6f6fd;
+  --color-amber: #f59e0b;
+  --color-good: #15803d;
+  --color-good-soft: #e8f6ee;
+  --color-warn: #b45309;
+  --color-warn-soft: #fdf3e2;
+  --color-bad: #b91c1c;
+  --color-bad-soft: #fdecec;
+}
+
+:root {
+  color-scheme: light;
+  --card-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px -16px rgba(16, 24, 40, 0.12);
+  --card-highlight: transparent;
+  --grid-dot: rgba(31, 42, 92, 0.07);
+  --glow-a: rgba(14, 165, 233, 0.08);
+  --glow-b: rgba(228, 87, 46, 0.06);
+  --skeleton-a: #eceff6;
+  --skeleton-b: #f6f8fc;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-ink: #e7ecf7;
+  --color-ink-2: #c3cbe0;
+  --color-muted: #8a95b0;
+  --color-subtle: #5f6b88;
+  --color-faint: #2a3552;
+  --color-line: #1b2540;
+  --color-canvas: #050913;
+  --color-surface: #0b1222;
+  --color-surface-2: #0f172b;
+  --color-surface-3: #151f39;
+  --color-navy: #8fa0ff;
+  --color-navy-2: #aab6ff;
+  --color-navy-deep: #03060d;
+  --color-hero: #121a40;
+  --color-hero-2: #1e2c6e;
+  --color-on-accent: #060a18;
+  --color-ember: #ff6b3d;
+  --color-ember-2: #ffad5c;
+  --color-ember-soft: #ff6b3d1f;
+  --color-sky: #38bdf8;
+  --color-sky-ink: #7dd3fc;
+  --color-sky-soft: #38bdf81c;
+  --color-amber: #fbbf24;
+  --color-good: #34d399;
+  --color-good-soft: #34d3991c;
+  --color-warn: #fbbf24;
+  --color-warn-soft: #fbbf241c;
+  --color-bad: #f87171;
+  --color-bad-soft: #f871711f;
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 20px 40px -24px rgba(0, 0, 0, 0.8);
+  --card-highlight: rgba(143, 160, 255, 0.06);
+  --grid-dot: rgba(143, 160, 255, 0.07);
+  --glow-a: rgba(56, 189, 248, 0.09);
+  --glow-b: rgba(255, 107, 61, 0.07);
+  --skeleton-a: #0f172b;
+  --skeleton-b: #18233f;
+}
+
+html,
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ambient backdrop: dot grid + two soft glows (fixed, behind everything) */
+.app-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 500px at 85% -10%, var(--glow-a), transparent 70%),
+    radial-gradient(700px 500px at 10% 110%, var(--glow-b), transparent 70%),
+    radial-gradient(circle at 1px 1px, var(--grid-dot) 1px, transparent 0) 0 0 / 22px 22px,
+    var(--color-canvas);
+}
+
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.35s ease,
+    fill 0.35s ease,
+    stroke 0.35s ease !important;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* card surface with a pointer-following spotlight (set --mx/--my from JS) */
+/* layered so a caller's bg-gradient-* utility still wins over the spotlight */
+@layer components {
+  .surface-card {
+    box-shadow: var(--card-shadow);
+    background-image: radial-gradient(500px circle at var(--mx, 50%) var(--my, -200px), var(--card-highlight), transparent 45%);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* thin scrollbars inside panels */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-faint) transparent;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 0.35s ease-out both;
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.slide-in {
+  animation: slide-in 0.25s ease-out both;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--skeleton-a) 0%, var(--skeleton-b) 50%, var(--skeleton-a) 100%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* live "pulse" dot */
+@keyframes ping-soft {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  80%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.live-dot {
+  position: relative;
+}
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: ping-soft 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* scanning beam across the hero */
+@keyframes scan {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+.scan-beam::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+  animation: scan 6s linear infinite;
+  pointer-events: none;
+}
+
+/* GSAP reveal targets start hidden only when JS + motion are available */
+html.js-motion [data-reveal] {
+  opacity: 0;
+}
+
+input[type="range"] {
+  accent-color: var(--color-navy);
+}
+
+kbd {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  html.js-motion [data-reveal] {
+    opacity: 1;
+  }
+}
+
+/* printing: only the evidence sheet or report marked .print-area is printed, always light */
+@media print {
+  :root,
+  [data-theme="dark"] {
+    color-scheme: light;
+    --color-ink: #0f172a;
+    --color-muted: #64748b;
+    --color-line: #e5e8f0;
+    --color-surface: #ffffff;
+    --color-surface-2: #f8fafc;
+    --color-surface-3: #eef1f7;
+    --color-canvas: #ffffff;
+    --color-navy: #1f2a5c;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    box-shadow: none !important;
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  .no-print,
+  .app-backdrop {
+    display: none !important;
+  }
+  .print-break {
+    break-before: page;
+  }
 }
